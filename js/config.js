@@ -16,5 +16,5 @@ window.TANGO_CONFIG = {
   STUDENT_ID: "taro",
 
   // サーバーから名前が取れないときに使う名前
-  DEFAULT_STUDENT_NAME: "たろう",
+  DEFAULT_STUDENT_NAME: "しょうご",
 };
