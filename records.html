@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>単語テストの記録</title>
+  <meta name="theme-color" content="#FF9F43">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <div class="screen">
+      <header class="rec-head">
+        <h1 id="rec-title">単語テストの記録</h1>
+        <p class="rec-sub" id="rec-sub"></p>
+      </header>
+
+      <div id="rec-loading" class="loading">よみこみ中…</div>
+      <div id="rec-error" class="error-box" hidden></div>
+
+      <div id="rec-body" class="screen" hidden>
+        <div class="stat-row">
+          <div class="stat"><span class="stat-label">🔥 連続日数</span><span class="stat-value" id="st-streak">0</span></div>
+          <div class="stat"><span class="stat-label">最長の連続</span><span class="stat-value" id="st-longest">0</span></div>
+          <div class="stat"><span class="stat-label" id="st-avg-label">今週の平均<br>(1回目)</span><span class="stat-value" id="st-avg">―</span></div>
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">カレンダー(直近5週間・1回目の点数)</h2>
+          <div class="cal" id="rec-cal"></div>
+          <div class="cal-scale" id="rec-cal-scale"></div>
+          <div class="day-detail" id="rec-day" hidden></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">点数の変化(直近30日)</h2>
+          <div class="chart-wrap" id="rec-chart"></div>
+          <div class="chart-legend">
+            <span><i style="background:#E8711A"></i>1回目の点数</span>
+            <span><i style="background:#1F9D55"></i>最高点</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">苦手な単語(直近14日・復習もふくむ・まちがえた回数)</h2>
+          <ol class="weak-list" id="rec-weak"></ol>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">日別の記録</h2>
+          <div class="table-wrap">
+            <table class="rec-table">
+              <thead>
+                <tr><th>日付</th><th>週</th><th>1回目</th><th>最高</th><th>回数</th><th>復習</th><th>時間</th></tr>
+              </thead>
+              <tbody id="rec-table"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <button class="btn btn-sub" id="btn-reload" type="button">最新の記録を読みこむ</button>
+        <p class="note" id="rec-note"></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/records.js"></script>
+</body>
+</html>
