@@ -28,6 +28,11 @@
 
       <div class="card today-card" id="home-today"></div>
 
+      <div class="mode-switch" role="group" aria-label="テストの しゅるい">
+        <button class="mode-btn" type="button" data-mode="en2ja" aria-pressed="true">英語 → 日本語</button>
+        <button class="mode-btn" type="button" data-mode="ja2en" aria-pressed="false">日本語 → 英語</button>
+      </div>
+
       <button class="btn btn-primary btn-big" id="btn-start" type="button">
         テストをはじめる
       </button>
@@ -77,7 +82,7 @@
         <button class="speak-btn" id="q-speak" type="button" aria-label="発音を聞く">🔊</button>
       </div>
 
-      <p class="q-hint">いみは どれ?</p>
+      <p class="q-hint" id="q-hint">いみは どれ?</p>
 
       <div class="choices" id="q-choices"></div>
 
@@ -101,6 +106,7 @@
 
     <!-- ================= 結果 ================= -->
     <section id="screen-result" class="screen" hidden>
+      <p class="mode-badge" id="r-mode" hidden>日本語 → 英語</p>
       <p class="practice-badge" id="r-practice" hidden>
         <ruby>練習<rt>れんしゅう</rt></ruby>モード(<ruby>記録<rt>きろく</rt></ruby>されません)
       </p>

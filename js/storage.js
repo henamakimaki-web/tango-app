@@ -138,30 +138,44 @@ Tango.stats = (function () {
     return a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0;
   }
 
-  /** ある日の挑戦の配列 → その日のまとめ。1回目 = startedAt が一番早いもの */
+  /** 出題モード。古い記録(mode なし)は英語→日本語 */
+  function modeOf(a) { return a.mode === "ja2en" ? "ja2en" : "en2ja"; }
+
+  /** 1つのモードの挑戦(startedAt 順)→ 1回目・最高点・回数 */
+  function scoresOf(list) {
+    if (!list.length) return null;
+    var best = 0;
+    list.forEach(function (a) { if (a.score > best) best = a.score; });
+    return { firstScore: list[0].score, bestScore: best, attempts: list.length, total: list[0].total, firstWrong: list[0].wrong || [] };
+  }
+
+  /**
+   * ある日の挑戦の配列 → その日のまとめ。1回目 = startedAt が一番早いもの。
+   * firstScore / bestScore / attempts は「英語→日本語」だけ(GAS と同じ)。「日本語→英語」は ja2en に分ける。
+   * 挑戦がある日は、どちらのモードでも null 以外を返す。
+   */
   function summarizeDay(list) {
     if (!list || !list.length) return null;
     var sorted = list.slice().sort(byStarted);
-    var first = sorted[0];
-    var best = 0, sec = 0;
-    sorted.forEach(function (a) {
-      if (a.score > best) best = a.score;
-      sec += a.durationSec || 0;
-    });
+    var sec = 0;
+    sorted.forEach(function (a) { sec += a.durationSec || 0; });
+    var en = scoresOf(sorted.filter(function (a) { return modeOf(a) === "en2ja"; }));
+    var ja = scoresOf(sorted.filter(function (a) { return modeOf(a) === "ja2en"; }));
     // 復習は、その日最初の「復習つき」の挑戦の点数
     var rev = sorted.filter(function (a) { return a.reviewTotal > 0; })[0];
     return {
-      date: first.date,
+      date: sorted[0].date,
       week: sorted[sorted.length - 1].week,
-      firstScore: first.score,
-      bestScore: best,
-      total: first.total,
-      attempts: sorted.length,
+      firstScore: en ? en.firstScore : null,
+      bestScore: en ? en.bestScore : null,
+      total: en ? en.total : ja.total,
+      attempts: en ? en.attempts : 0,
       minutes: sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0,
       reviewScore: rev ? rev.reviewScore : null,
       reviewTotal: rev ? rev.reviewTotal : 0,
-      firstWrong: first.wrong || [],
+      firstWrong: en ? en.firstWrong : [],
       reviewWrong: rev ? rev.reviewWrong || [] : [],
+      ja2en: ja,
     };
   }
 
@@ -201,6 +215,7 @@ Tango.stats = (function () {
       var s = summarizeDay(groups[d]);
       delete s.firstWrong;
       delete s.reviewWrong;
+      if (s.ja2en) delete s.ja2en.firstWrong;
       return s;
     });
 
@@ -238,6 +253,7 @@ Tango.stats = (function () {
   }
 
   return {
+    modeOf: modeOf,
     summarizeDay: summarizeDay,
     groupByDate: groupByDate,
     streak: streak,

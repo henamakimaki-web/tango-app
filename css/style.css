@@ -462,3 +462,32 @@ rt { font-size: .5em; letter-spacing: 0; font-weight: 500; }
 }
 .today-review.is-yet { color: var(--muted); font-weight: 500; }
 .word-item .wi-week { font-size: 11px; color: var(--review-press); }
+
+/* =========================================================
+ * 日本語 → 英語 モード
+ * ========================================================= */
+
+.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: #F1E8DC; border-radius: 18px; padding: 5px; }
+.mode-btn {
+  min-height: 52px; border: 0; border-radius: 14px; background: transparent;
+  font: inherit; font-size: 17px; font-weight: 700; color: var(--muted); cursor: pointer;
+  touch-action: manipulation;
+}
+.mode-btn[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 2px 6px rgba(120, 80, 40, .15); }
+
+.word-ja { font-family: var(--font); font-size: 44px; font-weight: 800; letter-spacing: 0; line-height: 1.6; }
+.word-ja rt { font-size: .42em; }
+.reveal { display: inline-flex; align-items: baseline; gap: 10px; color: var(--ok); font-weight: 700; }
+.reveal-en { font-family: var(--font-en); font-size: 28px; font-weight: 800; color: var(--ink); }
+.choice-en { font-family: var(--font-en); font-size: 30px; font-weight: 800; letter-spacing: .02em; }
+
+.mode-badge {
+  margin: 0; align-self: center;
+  background: #FFF0DB; color: #B4520B;
+  font-size: 14px; font-weight: 700;
+  padding: 4px 14px; border-radius: 999px;
+}
+.today-mode { margin: 8px 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; }
+.today-mode:first-child { margin-top: 0; }
+.rec-table td.ja2en { color: #B4520B; }
+.day-mode { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }

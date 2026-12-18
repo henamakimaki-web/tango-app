@@ -91,7 +91,7 @@
     var daily = data.daily || [];
     var week = data.currentWeek;
     if (week == null && daily.length) week = daily[daily.length - 1].week;
-    var list = daily.filter(function (d) { return d.week === week; });
+    var list = daily.filter(function (d) { return d.week === week && d.firstScore != null; });
     if (!list.length) {
       $("st-avg").textContent = "―";
       return;
@@ -115,9 +115,10 @@
       if (d > today) {
         cls += " is-future";
       } else if (rec) {
-        var c = colorFor(rec.total ? rec.firstScore / rec.total : 0);
+        var main = rec.firstScore != null ? rec : rec.ja2en; // 英→日がない日は 日→英 の1回目
+        var c = colorFor(main && main.total ? main.firstScore / main.total : 0);
         style = ' style="background:' + c.bg + ";color:" + c.fg + '"';
-        inner += '<span class="cd-score">' + (rec.firstScore === rec.total ? "⭐" : rec.firstScore) + "</span>";
+        inner += '<span class="cd-score">' + (main.firstScore === main.total ? "⭐" : main.firstScore) + "</span>";
       }
       if (d === today) cls += " is-today";
       if (d === selected) cls += " is-selected";
@@ -140,13 +141,18 @@
       box.innerHTML = "<b>" + esc(D.long(d)) + "</b><p class=\"empty\">この日はテストをしていません</p>";
       return;
     }
+    var dl = function (s, label, withTime) {
+      return (label ? '<p class="day-mode">' + label + "</p>" : "") + "<dl>" +
+        "<div><dt>1回目</dt><dd>" + s.firstScore + "<small>/" + s.total + "</small></dd></div>" +
+        "<div><dt>最高</dt><dd>" + s.bestScore + "<small>/" + s.total + "</small></dd></div>" +
+        "<div><dt>回数</dt><dd>" + s.attempts + "<small>回</small></dd></div>" +
+        (withTime ? "<div><dt>時間</dt><dd>" + rec.minutes + "<small>分</small></dd></div>" : "") +
+        "</dl>";
+    };
+    var hasEn = rec.firstScore != null;
     box.innerHTML = "<b>" + esc(D.long(d)) + "</b>　第" + rec.week + "週" +
-      "<dl>" +
-      "<div><dt>1回目</dt><dd>" + rec.firstScore + "<small>/" + rec.total + "</small></dd></div>" +
-      "<div><dt>最高</dt><dd>" + rec.bestScore + "<small>/" + rec.total + "</small></dd></div>" +
-      "<div><dt>回数</dt><dd>" + rec.attempts + "<small>回</small></dd></div>" +
-      "<div><dt>時間</dt><dd>" + rec.minutes + "<small>分</small></dd></div>" +
-      "</dl>" +
+      (hasEn ? dl(rec, rec.ja2en ? "英語 → 日本語" : "", true) : "") +
+      (rec.ja2en ? dl(rec.ja2en, "日本語 → 英語", !hasEn) : "") +
       (rec.reviewTotal
         ? '<p class="day-review">復習(前の週の単語):<b>' + rec.reviewScore + "/" + rec.reviewTotal + "</b></p>"
         : "");
@@ -163,7 +169,7 @@
     for (var i = N - 1; i >= 0; i--) days.push(D.addDays(today, -i));
 
     var points = days.map(function (d, i) { return { i: i, d: d, rec: byDate[d] }; })
-      .filter(function (p) { return p.rec; });
+      .filter(function (p) { return p.rec && p.rec.firstScore != null; });
 
     var maxTotal = points.reduce(function (m, p) { return Math.max(m, p.rec.total); }, 0) || 25;
     var x = function (i) { return L + (pw * i) / (N - 1); };
@@ -229,16 +235,20 @@
   function renderTable() {
     var rows = (data.daily || []).slice().reverse();
     if (!rows.length) {
-      $("rec-table").innerHTML = '<tr><td colspan="7" class="empty">まだ記録がありません</td></tr>';
+      $("rec-table").innerHTML = '<tr><td colspan="8" class="empty">まだ記録がありません</td></tr>';
       return;
     }
+    var dash = "―";
     $("rec-table").innerHTML = rows.map(function (d) {
-      return '<tr class="' + (d.firstScore === d.total ? "is-perfect" : "") + '">' +
+      var hasEn = d.firstScore != null;
+      var ja = d.ja2en;
+      return '<tr class="' + (hasEn && d.firstScore === d.total ? "is-perfect" : "") + '">' +
         "<td>" + esc(D.short(d.date)) + "(" + D.WD[D.weekday(d.date)] + ")</td>" +
         "<td>" + d.week + "</td>" +
-        '<td class="num first">' + d.firstScore + "/" + d.total + "</td>" +
-        '<td class="num">' + d.bestScore + "/" + d.total + "</td>" +
-        '<td class="num">' + d.attempts + "</td>" +
+        '<td class="num first">' + (hasEn ? d.firstScore + "/" + d.total : dash) + "</td>" +
+        '<td class="num">' + (hasEn ? d.bestScore + "/" + d.total : dash) + "</td>" +
+        '<td class="num">' + (hasEn ? d.attempts : dash) + "</td>" +
+        '<td class="num ja2en">' + (ja ? ja.firstScore + "/" + ja.total + (ja.attempts > 1 ? "(最高" + ja.bestScore + ")" : "") : dash) + "</td>" +
         '<td class="num review">' + (d.reviewTotal ? d.reviewScore + "/" + d.reviewTotal : "―") + "</td>" +
         '<td class="num">' + d.minutes + "分</td>" +
         "</tr>";

@@ -68,8 +68,10 @@ Tango.quiz = (function () {
       var choices = [w].concat(pickDistractors(w, sameWeek, otherWeeks, 3));
       return {
         word: w,
+        // en も持たせて、日本語→英語(英単語を選ぶ)でも同じ問題が使えるようにする。
+        // 外れは「意味が同じ」「ng の組み合わせ」を除いてあるので、どちら向きでも正解は1つだけ。
         choices: shuffle(choices).map(function (c) {
-          return { ja: c.ja, jaKana: c.jaKana || "", correct: c === w };
+          return { ja: c.ja, jaKana: c.jaKana || "", en: c.en, enKana: c.enKana || "", correct: c === w };
         }),
       };
     });
@@ -129,6 +131,9 @@ Tango.quiz = (function () {
           if (q.choices.length !== 4) errors.push("選択肢が4つでない: " + q.word.en);
           var jas = q.choices.map(function (c) { return c.ja; });
           if (new Set(jas).size !== jas.length) errors.push("同じ意味が2つ: " + q.word.en);
+          var ens = q.choices.map(function (c) { return String(c.en).toLowerCase(); });
+          if (new Set(ens).size !== ens.length) errors.push("同じ英単語が2つ: " + q.word.en);
+          if (q.choices.filter(function (c) { return c.correct; })[0].en !== q.word.en) errors.push("正解の英単語がちがう: " + q.word.en);
           q.choices.forEach(function (c) {
             if (c.correct) return;
             var w = byJa[c.ja];

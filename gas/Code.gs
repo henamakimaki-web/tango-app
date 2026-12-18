@@ -28,7 +28,7 @@ var HEADERS = {
     'score', 'total', 'attempt_no', 'wrong', 'duration_sec', 'received_at',
     'review_score', 'review_total', 'review_wrong', 'review_words'],
   Daily: ['date', 'student_id', 'week', 'first_score', 'best_score', 'total', 'attempts', 'minutes',
-    'review_score', 'review_total'],
+    'review_score', 'review_total', 'ja2en_first', 'ja2en_best', 'ja2en_attempts'],
   Settings: ['key', 'value', 'description']
 };
 
@@ -333,7 +333,7 @@ function validateAttempt_(a) {
     startedAt: String(a.startedAt || ''),
     finishedAt: String(a.finishedAt || ''),
     week: parseInt(a.week, 10),
-    mode: String(a.mode || 'en2ja'),
+    mode: a.mode === 'ja2en' ? 'ja2en' : 'en2ja',
     score: parseInt(a.score, 10),
     total: parseInt(a.total, 10),
     wrong: Array.isArray(a.wrong) ? a.wrong.map(String) : [],
@@ -374,7 +374,7 @@ function getRecords_(studentId, days) {
       return {
         date: d, week: s.week, firstScore: s.firstScore, bestScore: s.bestScore,
         total: s.total, attempts: s.attempts, minutes: s.minutes,
-        reviewScore: s.reviewScore, reviewTotal: s.reviewTotal
+        reviewScore: s.reviewScore, reviewTotal: s.reviewTotal, ja2en: s.ja2en
       };
     });
 
@@ -429,26 +429,47 @@ function getRecords_(studentId, days) {
  * 集計
  * ========================================================= */
 
-/** 同じ日・同じ生徒の挑戦の配列から、その日のまとめを作る */
+/** 出題モード。古い行(mode が空)は英語→日本語あつかい */
+function modeOf_(a) {
+  return a.mode === 'ja2en' ? 'ja2en' : 'en2ja';
+}
+
+/** ある1つのモードの挑戦(startedAt 順)から、1回目・最高点・回数を出す */
+function scoresOf_(list) {
+  if (!list.length) return null;
+  return {
+    firstScore: list[0].score,
+    bestScore: list.reduce(function (m, a) { return a.score > m ? a.score : m; }, 0),
+    attempts: list.length,
+    total: list[0].total
+  };
+}
+
+/**
+ * 同じ日・同じ生徒の挑戦の配列から、その日のまとめを作る。
+ * firstScore / bestScore / attempts は「英語→日本語」だけで数える(これまでの記録と比べられるように)。
+ * 「日本語→英語」は ja2en に分けて入れる。
+ */
 function summarize_(list) {
   var sorted = list.slice().sort(function (a, b) {
     return a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0;
   });
-  var first = sorted[0];
   var last = sorted[sorted.length - 1];
-  var best = sorted.reduce(function (m, a) { return a.score > m ? a.score : m; }, 0);
+  var en = scoresOf_(sorted.filter(function (a) { return modeOf_(a) === 'en2ja'; }));
+  var ja = scoresOf_(sorted.filter(function (a) { return modeOf_(a) === 'ja2en'; }));
   var sec = sorted.reduce(function (s, a) { return s + (a.durationSec || 0); }, 0);
   // 復習はその日の最初の「復習つき」の挑戦の点数
   var rev = sorted.filter(function (a) { return a.reviewTotal > 0; })[0];
   return {
     week: last.week,
-    firstScore: first.score,
-    bestScore: best,
-    total: first.total,
-    attempts: sorted.length,
+    firstScore: en ? en.firstScore : null,
+    bestScore: en ? en.bestScore : null,
+    total: en ? en.total : (ja ? ja.total : 0),
+    attempts: en ? en.attempts : 0,
     minutes: sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0,
     reviewScore: rev ? rev.reviewScore : null,
-    reviewTotal: rev ? rev.reviewTotal : 0
+    reviewTotal: rev ? rev.reviewTotal : 0,
+    ja2en: ja
   };
 }
 
@@ -457,13 +478,15 @@ function todayOf_(list) {
   var s = summarize_(list);
   return {
     firstScore: s.firstScore, bestScore: s.bestScore, attempts: s.attempts, total: s.total,
-    reviewScore: s.reviewScore, reviewTotal: s.reviewTotal
+    reviewScore: s.reviewScore, reviewTotal: s.reviewTotal, ja2en: s.ja2en
   };
 }
 
 function dailyRow_(date, studentId, s) {
-  return [date, studentId, s.week, s.firstScore, s.bestScore, s.total, s.attempts, s.minutes,
-    s.reviewTotal ? s.reviewScore : '', s.reviewTotal || ''];
+  var blank = function (v) { return v === null || v === undefined ? '' : v; };
+  return [date, studentId, s.week, blank(s.firstScore), blank(s.bestScore), s.total, s.attempts, s.minutes,
+    s.reviewTotal ? s.reviewScore : '', s.reviewTotal || '',
+    s.ja2en ? s.ja2en.firstScore : '', s.ja2en ? s.ja2en.bestScore : '', s.ja2en ? s.ja2en.attempts : ''];
 }
 
 function upsertDaily_(date, studentId, list) {
@@ -480,7 +503,7 @@ function upsertDaily_(date, studentId, list) {
     }
   }
   sh.getRange(last + 1, 1, 1, row.length)
-    .setNumberFormats([['@', '@', '0', '0', '0', '0', '0', '0', '0', '0']])
+    .setNumberFormats([['@', '@', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0']])
     .setValues([row]);
 }
 
